@@ -60,17 +60,31 @@ def solve(data):
 
     heappush = heapq.heappush
     heappop = heapq.heappop
+    # One distance array reused for every source: nodes whose distance
+    # was set are recorded in `touched` and reset afterwards, so a
+    # source with small reach never pays an O(N) refill. Each run also
+    # stops the moment its last remaining target is settled instead of
+    # draining the whole reachable component.
+    dist = [INF] * n
     for s, targets in groups.items():
-        dist = [INF] * n
+        remaining = set(targets)
+        touched = [s]
         dist[s] = 0
         heap = [(0, s)]
         while heap:
             d, u = heappop(heap)
             if d != dist[u]:
                 continue
+            if u in remaining:
+                remaining.discard(u)
+                if not remaining:
+                    break
             for v, w in adj[u]:
                 nd = d + w
-                if nd < dist[v]:
+                dv = dist[v]
+                if nd < dv:
+                    if dv == INF:
+                        touched.append(v)
                     dist[v] = nd
                     heappush(heap, (nd, v))
         for t, idxs in targets.items():
@@ -79,6 +93,8 @@ def solve(data):
                 d = -1
             for qi in idxs:
                 ans[qi] = d
+        for v in touched:
+            dist[v] = INF
 
     if q == 0:
         return b""
